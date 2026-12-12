@@ -4,59 +4,76 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Herencia de papel · Libros con historia</title>
-  <meta name="description" content="Libros nuevos y usados con historia. Encuentra tu próxima lectura en Herencia de papel.">
+  <meta name="description" content="Libros usados con historia, en oferta. Apártalos por mensaje en Instagram.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Newsreader:ital,opsz,wght@0,6..72,500;1,6..72,500&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='logo-180.png') }}">
+  <meta property="og:image" content="{{ url_for('static', filename='logo.png', _external=True) }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body data-whatsapp="{{ whatsapp }}" data-instagram="{{ instagram }}">
 
   <header class="top">
-    <a class="brand" href="/">Herencia <em>de</em> papel</a>
-    <button id="cartBtn" class="cart-btn" aria-label="Abrir carrito">
-      Carrito <span id="cartCount" class="badge">0</span>
+    <a class="brand" href="/">
+      <img src="{{ url_for('static', filename='logo-180.png') }}" alt="" width="48" height="48">
+      <span>Herencia de papel</span>
+    </a>
+    <button id="cartBtn" class="cart-btn" aria-label="Abrir tu pedido">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14l-1.2 15.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8L5 4Zm4 4a3 3 0 0 0 6 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>
+      <span>Tu pedido</span>
+      <span id="cartCount" class="badge">0</span>
     </button>
   </header>
 
   <section class="hero">
-    <p class="kicker">Libros con historia</p>
-    <h1>Cada libro ya vivió una vida.<br>Dale la siguiente.</h1>
-    <p class="lead">Novelas, ensayos y rarezas de mi propia colección. Elige los que te gusten y apártalos por mensaje en Instagram.</p>
+    <div class="hero-text">
+      <h1>Libros que ya fueron leídos, <mark>listos para otra vida.</mark></h1>
+      <p class="lead">Mi colección personal: filosofía, novela, ciencia y alguna rareza. Cada libro tiene su estado descrito con honestidad. Elige, arma tu pedido y me escribes por Instagram.</p>
+      <a class="hero-cta" href="#catalogo">Ver el catálogo</a>
+    </div>
+    <div class="hero-art">
+      <div class="hero-stack" id="heroStack" aria-hidden="true"></div>
+      <img class="seal" src="{{ url_for('static', filename='logo.png') }}" alt="Logo de Herencia de papel" width="220" height="220">
+    </div>
   </section>
 
-  <section class="controls" aria-label="Filtros">
-    <input id="search" type="search" placeholder="Buscar por título o autor…" autocomplete="off">
-    <select id="category" aria-label="Categoría">
-      <option value="">Todas las categorías</option>
-    </select>
-    <label class="check"><input id="onlyAvailable" type="checkbox"> Solo disponibles</label>
+  <section class="controls" id="catalogo" aria-label="Buscar y filtrar">
+    <div class="search-wrap">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <input id="search" type="search" placeholder="Busca por título o autor" autocomplete="off" aria-label="Buscar libro">
+    </div>
+    <div class="chips" id="chips" role="group" aria-label="Categorías"></div>
+    <label class="check"><input id="onlyAvailable" type="checkbox"> Ocultar agotados</label>
   </section>
 
   <p id="status" class="status" role="status"></p>
   <main id="grid" class="grid" aria-live="polite"></main>
 
   <div id="overlay" class="overlay" hidden></div>
-  <aside id="cart" class="cart" aria-label="Carrito" aria-hidden="true">
+  <aside id="cart" class="cart" aria-label="Tu pedido" aria-hidden="true">
     <div class="cart-head">
       <h2>Tu pedido</h2>
-      <button id="closeCart" class="icon-btn" aria-label="Cerrar carrito">×</button>
+      <button id="closeCart" class="icon-btn" aria-label="Cerrar">×</button>
     </div>
     <ul id="cartItems" class="cart-items"></ul>
     <div class="cart-foot">
       <div class="total"><span>Total</span><strong id="cartTotal">$0.00</strong></div>
       <p id="cartSavings" class="savings" hidden></p>
-      <input id="buyerName" type="text" placeholder="Tu nombre (opcional)">
+      <input id="buyerName" type="text" placeholder="Tu nombre (opcional)" aria-label="Tu nombre">
       <button id="checkoutIg" class="primary ig">Pedir por Instagram</button>
-      {% if whatsapp %}<button id="checkout" class="primary">Pedir por WhatsApp</button>{% endif %}
-      <p class="fine">Copiamos tu pedido y abrimos el chat: solo pégalo y envíalo. Te confirmo disponibilidad, pago y envío por mensaje.</p>
+      {% if whatsapp %}<button id="checkout" class="primary wa">Pedir por WhatsApp</button>{% endif %}
+      <p class="fine">Copiamos tu pedido y abrimos el chat: solo pégalo y envíalo. Te confirmo disponibilidad, pago y entrega por mensaje.</p>
     </div>
   </aside>
 
   <div id="toast" class="toast" role="status" hidden></div>
 
   <footer class="foot">
-    <p>Herencia de papel · Hecho con cariño en México</p>
+    <img class="foot-logo" src="{{ url_for('static', filename='logo.png') }}" alt="Herencia de papel" width="110" height="110">
+    <p>Libros usados en Celaya, Guanajuato. ¿Dudas? Escríbeme en
+      {% if instagram %}<a href="https://instagram.com/{{ instagram }}" target="_blank" rel="noopener">Instagram</a>{% else %}Instagram{% endif %}.</p>
   </footer>
 
   <script src="{{ url_for('static', filename='app.js') }}"></script>

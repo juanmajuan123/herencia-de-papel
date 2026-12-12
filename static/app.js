@@ -7,7 +7,8 @@
 
   const $ = (id) => document.getElementById(id);
   const grid = $("grid"), statusEl = $("status");
-  const search = $("search"), category = $("category"), onlyAvailable = $("onlyAvailable");
+  const search = $("search"), chips = $("chips"), onlyAvailable = $("onlyAvailable");
+  let category = "";
 
   let books = [];
   let cart = loadCart(); // { id: cantidad }
@@ -33,10 +34,9 @@
     return b.precio_antes > b.precio && b.precio > 0 ? Math.round((1 - b.precio / b.precio_antes) * 100) : 0;
   }
   function priceBlock(b) {
-    const pct = off(b);
-    if (!pct) return `<span class="price">${money.format(b.precio)}</span>`;
+    if (!off(b)) return `<span class="price">${money.format(b.precio)}</span>`;
     return `<span class="prices">
-        <span class="was-row"><s class="was" aria-label="Precio anterior">${money.format(b.precio_antes)}</s><span class="off-badge">-${pct}% OFF</span></span>
+        <s class="was" aria-label="Antes">${money.format(b.precio_antes)}</s>
         <span class="price">${money.format(b.precio)}</span>
       </span>`;
   }
@@ -46,7 +46,7 @@
     const n = Math.round(Number(String(v).replace(",", ".")) * 2) / 2; // admite 4.5
     if (n >= 1 && n <= 5) {
       const full = Math.floor(n), half = n % 1 ? 1 : 0;
-      return `Estado ${"★".repeat(full)}${half ? "⯪" : ""}${"☆".repeat(5 - full - half)} ${n}/5`;
+      return `<span class="stars" aria-label="Estado ${n} de 5">${"★".repeat(full)}${half ? "⯪" : ""}${"☆".repeat(5 - full - half)}</span> ${n}/5`;
     }
     return esc(v);
   }
@@ -65,6 +65,7 @@
       if (!res.ok) throw new Error(data.error || "Error");
       books = data.libros || [];
       fillCategories();
+      fillHero();
       render();
       syncCart();
       const hora = new Date(data.actualizado).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" });
@@ -73,7 +74,7 @@
           ? "Modo demostración: conecta tu Google Sheet para ver tus libros."
           : data.fuente === "csv"
           ? `${books.length} libros · leyendo plantilla-libros.csv (modo local)`
-          : `${books.length} libros · actualizado ${hora}${data.aviso ? " · " + data.aviso : ""}`;
+          : `${books.filter((b) => b.stock > 0).length} libros disponibles, actualizado a las ${hora}${data.aviso ? ". " + data.aviso : ""}`;
     } catch (e) {
       if (first) {
         statusEl.textContent = "No se pudo cargar el catálogo. Intenta de nuevo en un momento.";
@@ -83,18 +84,33 @@
   }
 
   function fillCategories() {
-    const current = category.value;
     const cats = [...new Set(books.map((b) => b.categoria).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es"));
-    category.innerHTML = '<option value="">Todas las categorías</option>' +
-      cats.map((c) => `<option ${c === current ? "selected" : ""}>${esc(c)}</option>`).join("");
+    if (category && !cats.includes(category)) category = "";
+    chips.innerHTML = ["", ...cats].map((c) =>
+      `<button type="button" class="chip" data-cat="${esc(c)}" aria-pressed="${c === category}">${c ? esc(c) : "Todos"}</button>`).join("");
+  }
+
+  // Portada: pila de libros reales, ladeados como sobre una mesa
+  let heroDone = false;
+  function fillHero() {
+    const el = $("heroStack");
+    if (!el || heroDone) return;
+    const pick = books.filter((b) => b.imagen && b.stock > 0)
+      .sort((a, b) => off(b) - off(a)).slice(0, 4);
+    const pos = [
+      { l: "2%", t: "14%", r: "-9deg" }, { l: "28%", t: "2%", r: "4deg" },
+      { l: "52%", t: "16%", r: "-3deg" }, { l: "30%", t: "30%", r: "8deg" },
+    ];
+    el.innerHTML = pick.map((b, i) =>
+      `<img src="${esc(imageUrl(b.imagen))}" alt="" style="left:${pos[i].l};top:${pos[i].t};--r:${pos[i].r};--d:${i * 120}ms;z-index:${i}">`).join("");
+    heroDone = pick.length > 0;
   }
 
   function render() {
     const q = norm(search.value.trim());
-    const cat = category.value;
     const list = books.filter((b) =>
       (!q || norm(b.titulo + " " + b.autor).includes(q)) &&
-      (!cat || b.categoria === cat) &&
+      (!category || b.categoria === category) &&
       (!onlyAvailable.checked || b.stock > 0));
 
     if (!list.length) {
@@ -110,6 +126,7 @@
       return `
         <article class="card ${soldout ? "soldout" : ""}">
           <div class="cover">
+            ${off(b) && !soldout ? `<span class="sticker" aria-label="${off(b)} por ciento de descuento">-${off(b)}%</span>` : ""}
             ${img
               ? `<img src="${esc(img)}" alt="Portada de ${esc(b.titulo)}" loading="lazy" referrerpolicy="no-referrer">`
               : `<div class="placeholder">${esc(b.titulo)}</div>`}
@@ -117,17 +134,16 @@
           <div class="card-body">
             <h3>${esc(b.titulo)}</h3>
             <p class="author">${esc(b.autor)}</p>
+            <p class="meta">
+              ${b.estado ? `<span title="Estado del libro">${estadoTag(b.estado)}</span>` : ""}
+              ${b.paginas ? `<span>${esc(b.paginas)} págs.</span>` : ""}
+              ${soldout ? "<span>Agotado</span>" : ""}
+            </p>
             ${b.descripcion ? `<p class="desc">${esc(b.descripcion)}</p>` : ""}
-            <div class="tags">
-              ${b.categoria ? `<span class="tag">${esc(b.categoria)}</span>` : ""}
-              ${b.estado ? `<span class="tag" title="Estado del libro">${estadoTag(b.estado)}</span>` : ""}
-              ${b.paginas ? `<span class="tag">${esc(b.paginas)} págs.</span>` : ""}
-              <span class="tag">${soldout ? "Agotado" : b.stock === 1 ? "Último ejemplar" : b.stock + " disponibles"}</span>
-            </div>
             <div class="card-foot">
               ${priceBlock(b)}
-              <button class="add" data-id="${esc(b.id)}" ${soldout || full ? "disabled" : ""}>
-                ${soldout ? "Agotado" : full ? "En carrito" : "Agregar"}
+              <button class="add ${full && !soldout ? "in" : ""}" data-id="${esc(b.id)}" ${soldout ? "disabled" : ""}>
+                ${soldout ? "Agotado" : full ? "En tu pedido ✓" : "Agregar"}
               </button>
             </div>
           </div>
@@ -170,7 +186,7 @@
     const total = items.reduce((n, x) => n + x.qty * x.b.precio, 0);
     const ahorro = items.reduce((n, x) => n + (off(x.b) ? x.qty * (x.b.precio_antes - x.b.precio) : 0), 0);
     $("cartSavings").hidden = ahorro <= 0;
-    $("cartSavings").textContent = `Te ahorras ${money.format(ahorro)}`;
+    $("cartSavings").innerHTML = `<span>Te ahorras ${money.format(ahorro)}</span>`;
 
     $("cartCount").textContent = count;
     $("cartTotal").textContent = money.format(total);
@@ -179,6 +195,7 @@
     $("cartItems").innerHTML = items.length
       ? items.map(({ b, qty }) => `
           <li>
+            ${b.imagen ? `<img class="thumb" src="${esc(imageUrl(b.imagen))}" alt="">` : `<span class="thumb"></span>`}
             <span class="t">${esc(b.titulo)}</span>
             <span class="price">${money.format(b.precio * qty)}</span>
             <span class="s">${esc(b.autor)}</span>
@@ -188,7 +205,7 @@
               <button data-inc="${esc(b.id)}" aria-label="Agregar uno" ${qty >= b.stock ? "disabled" : ""}>+</button>
             </span>
           </li>`).join("")
-      : '<li class="cart-empty">Tu carrito está vacío.</li>';
+      : '<li class="cart-empty">Aún no agregas libros. Toca «Agregar» en los que te gusten.</li>';
     return { items, total, ahorro };
   }
 
@@ -255,7 +272,9 @@
   // ---------- Eventos ----------
   grid.addEventListener("click", (e) => {
     const btn = e.target.closest(".add");
-    if (btn) { add(btn.dataset.id, 1); openCart(); }
+    if (!btn) return;
+    if (btn.classList.contains("in")) { openCart(); return; }
+    add(btn.dataset.id, 1); openCart();
   });
   $("cartItems").addEventListener("click", (e) => {
     const t = e.target;
@@ -269,7 +288,13 @@
   if ($("checkout")) $("checkout").addEventListener("click", checkout);
   $("checkoutIg").addEventListener("click", checkoutInstagram);
   search.addEventListener("input", render);
-  category.addEventListener("change", render);
+  chips.addEventListener("click", (e) => {
+    const c = e.target.closest(".chip");
+    if (!c) return;
+    category = c.dataset.cat;
+    chips.querySelectorAll(".chip").forEach((x) => x.setAttribute("aria-pressed", x === c));
+    render();
+  });
   onlyAvailable.addEventListener("change", render);
 
   // Tiempo real: recarga periódica y al volver a la pestaña
